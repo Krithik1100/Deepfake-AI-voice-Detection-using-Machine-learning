@@ -6,9 +6,10 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 from sklearn.metrics import accuracy_score, confusion_matrix
+from sklearn.model_selection import GridSearchCV # Import GridSearchCV
 import joblib
 
-def extract_mfcc_features(audio_path, n_mfcc=13, n_fft=2048, hop_length=512):
+def extract_mfcc_features(audio_path, n_mfcc=40, n_fft=2048, hop_length=512):
     try:
         audio_data, sr = librosa.load(audio_path, sr=None)
     except Exception as e:
@@ -16,7 +17,14 @@ def extract_mfcc_features(audio_path, n_mfcc=13, n_fft=2048, hop_length=512):
         return None
 
     mfccs = librosa.feature.mfcc(y=audio_data, sr=sr, n_mfcc=n_mfcc, n_fft=n_fft, hop_length=hop_length)
-    return np.mean(mfccs.T, axis=0)
+    
+    # Calculate delta and delta-delta MFCCs
+    delta_mfccs = librosa.feature.delta(mfccs)
+    delta2_mfccs = librosa.feature.delta(mfccs, order=2)
+    
+    # Concatenate all features and take the mean across time
+    all_features = np.concatenate((mfccs, delta_mfccs, delta2_mfccs))
+    return np.mean(all_features.T, axis=0)
 
 def create_dataset(directory, label):
     X, y = [], []
@@ -63,8 +71,21 @@ def train_model(X, y):
     if X_test is not None:
         X_test_scaled = scaler.transform(X_test)
 
-        svm_classifier = SVC(kernel='linear', random_state=42)
-        svm_classifier.fit(X_train_scaled, y_train)
+        # Define parameter grid for GridSearchCV
+        param_grid = {
+            'C': [0.1, 1, 10, 100],
+            'gamma': [1, 0.1, 0.01, 0.001],
+            'kernel': ['rbf']
+        }
+        
+        # Initialize GridSearchCV
+        grid_search = GridSearchCV(SVC(random_state=42), param_grid, refit=True, verbose=0, cv=2) # cv=2 due to small dataset
+        grid_search.fit(X_train_scaled, y_train)
+        
+        svm_classifier = grid_search.best_estimator_ # Use the best estimator from GridSearchCV
+        print("Best parameters found by GridSearchCV:", grid_search.best_params_)
+        
+        y_pred = svm_classifier.predict(X_test_scaled)
 
         y_pred = svm_classifier.predict(X_test_scaled)
 
@@ -78,8 +99,19 @@ def train_model(X, y):
         print("Insufficient samples for stratified splitting. Combine both classes into one for training.")
         print("Train on all available data.")
 
-        svm_classifier = SVC(kernel='linear', random_state=42)
-        svm_classifier.fit(X_train_scaled, y_train)
+        # Define parameter grid for GridSearchCV
+        param_grid = {
+            'C': [0.1, 1, 10, 100],
+            'gamma': [1, 0.1, 0.01, 0.001],
+            'kernel': ['rbf']
+        }
+        
+        # Initialize GridSearchCV
+        grid_search = GridSearchCV(SVC(random_state=42), param_grid, refit=True, verbose=0, cv=2) # cv=2 due to small dataset
+        grid_search.fit(X_train_scaled, y_train)
+        
+        svm_classifier = grid_search.best_estimator_ # Use the best estimator from GridSearchCV
+        print("Best parameters found by GridSearchCV:", grid_search.best_params_)
 
     # Save the trained SVM model and scaler
     model_filename = "svm_model.pkl"
@@ -113,8 +145,8 @@ def analyze_audio(input_audio_path):
         print("Error: Unable to process the input audio.")
 
 def main():
-    genuine_dir = r"path/to/real_audio/dir"
-    deepfake_dir = r"path/to/deepfake_audio/dir"
+    genuine_dir = "real_audio"
+    deepfake_dir = "deepfake_audio"
 
     X_genuine, y_genuine = create_dataset(genuine_dir, label=0)
     X_deepfake, y_deepfake = create_dataset(deepfake_dir, label=1)

@@ -6,67 +6,135 @@
     <title>Deepfake Detection</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
-            background-color: #f1f1f1;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #6dd5ed, #2193b0);
             margin: 0;
             padding: 0;
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh;
+            color: #333;
         }
 
         .container {
             text-align: center;
-            padding: 20px;
-            background-color: #ffffff;
-            border-radius: 8px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            max-width: 500px;
+            width: 90%;
+            animation: fadeIn 1s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         h1 {
-            color: #333333;
+            color: #2193b0;
+            margin-bottom: 15px;
+            font-size: 2.5em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
         }
 
         p {
-            color: #666666;
+            color: #555;
+            margin-bottom: 25px;
+            font-size: 1.1em;
         }
 
-        input[type="file"] {
-            margin-top: 15px;
+        .file-upload-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            margin-top: 20px;
+            border: 2px dashed #2193b0;
+            border-radius: 8px;
+            padding: 20px 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
         }
 
-        button {
-            margin-top: 15px;
-            padding: 10px 20px;
-            background-color: #007bff;
-            color: #ffffff;
-            border: none;
-            border-radius: 4px;
+        .file-upload-wrapper:hover {
+            background-color: #e0f7fa;
+            border-color: #6dd5ed;
+        }
+
+        .file-upload-wrapper input[type="file"] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
             cursor: pointer;
         }
 
+        .file-upload-text {
+            color: #2193b0;
+            font-weight: bold;
+        }
+
+        .button-container {
+            margin-top: 30px; /* Apply margin to the container */
+        }
+
+        button {
+            padding: 12px 25px;
+            background-color: #2193b0;
+            color: #ffffff;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
         button:hover {
-            background-color: #0056b3;
+            background-color: #1a7a90;
+            transform: translateY(-3px);
         }
 
         .message {
-            color: #ff0000;
-            margin-top: 10px;
+            color: #d9534f;
+            margin-top: 20px;
+            font-weight: bold;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Deepfake Audio Detection</h1>
-        <p>Upload a .wav audio file to check if it's a deepfake.</p>
+        <h1>Deepfake Audio Detector</h1>
+        <p>Upload any audio file (e.g., WAV, MP3, FLAC) to determine if it's a deepfake.</p>
         <form action="/" method="post" enctype="multipart/form-data">
-            <input type="file" name="audio_file" accept=".wav">
-            <button type="submit">Analyze</button>
+            <div class="file-upload-wrapper">
+                <input type="file" name="audio_file" id="audio_file_input" accept="audio/*">
+                <span class="file-upload-text" id="file_name_display">Choose an audio file...</span>
+            </div>
+            <div class="button-container">
+                <button type="submit">Analyze Audio</button>
+            </div>
         </form>
         {% if message %}
         <p class="message">{{ message }}</p>
         {% endif %}
     </div>
+
+    <script>
+        document.getElementById('audio_file_input').addEventListener('change', function() {
+            const fileName = this.files[0] ? this.files[0].name : 'Choose an audio file...';
+            document.getElementById('file_name_display').textContent = fileName;
+        });
+    </script>
 </body>
 </html>
