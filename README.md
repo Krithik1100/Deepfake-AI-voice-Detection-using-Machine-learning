@@ -13,11 +13,9 @@ URL: https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9996362&isnumber=
 
 
 ## Contributors to this project code
-- Noor Chauhan
-- [Abhishek Khadgi](https://github.com/abhis-hek)
-- Omkar Sapkal
-- Himanshi Shinde
-- Furqan Ali
+- Sreevarshan
+
+  
 
 ## Table of Contents
 1. [Introduction](#aiamplify-deepfake-audio-detection-project)
