@@ -71,15 +71,15 @@ def train_model(X, y):
     if X_test is not None:
         X_test_scaled = scaler.transform(X_test)
 
-        # Define parameter grid for GridSearchCV
+        # Define parameter grid for GridSearchCV (reduced for faster training)
         param_grid = {
-            'C': [0.1, 1, 10, 100],
-            'gamma': [1, 0.1, 0.01, 0.001],
+            'C': [0.1, 1, 10],
+            'gamma': [1e-3, 1e-2, 0.1],
             'kernel': ['rbf']
         }
         
         # Initialize GridSearchCV
-        grid_search = GridSearchCV(SVC(random_state=42), param_grid, refit=True, verbose=0, cv=2) # cv=2 due to small dataset
+        grid_search = GridSearchCV(SVC(random_state=42), param_grid, refit=True, verbose=0, cv=5)
         grid_search.fit(X_train_scaled, y_train)
         
         svm_classifier = grid_search.best_estimator_ # Use the best estimator from GridSearchCV
@@ -99,15 +99,15 @@ def train_model(X, y):
         print("Insufficient samples for stratified splitting. Combine both classes into one for training.")
         print("Train on all available data.")
 
-        # Define parameter grid for GridSearchCV
+        # Define parameter grid for GridSearchCV (reduced for faster training)
         param_grid = {
-            'C': [0.1, 1, 10, 100],
-            'gamma': [1, 0.1, 0.01, 0.001],
+            'C': [0.1, 1, 10],
+            'gamma': [1e-3, 1e-2, 0.1],
             'kernel': ['rbf']
         }
         
         # Initialize GridSearchCV
-        grid_search = GridSearchCV(SVC(random_state=42), param_grid, refit=True, verbose=0, cv=2) # cv=2 due to small dataset
+        grid_search = GridSearchCV(SVC(random_state=42), param_grid, refit=True, verbose=0, cv=5)
         grid_search.fit(X_train_scaled, y_train)
         
         svm_classifier = grid_search.best_estimator_ # Use the best estimator from GridSearchCV
@@ -118,6 +118,22 @@ def train_model(X, y):
     scaler_filename = "scaler.pkl"
     joblib.dump(svm_classifier, model_filename)
     joblib.dump(scaler, scaler_filename)
+
+def evaluate_model(X_eval, y_eval):
+    model_filename = "svm_model.pkl"
+    scaler_filename = "scaler.pkl"
+    svm_classifier = joblib.load(model_filename)
+    scaler = joblib.load(scaler_filename)
+
+    X_eval_scaled = scaler.transform(X_eval)
+    y_pred = svm_classifier.predict(X_eval_scaled)
+
+    accuracy = accuracy_score(y_eval, y_pred)
+    confusion_mtx = confusion_matrix(y_eval, y_pred)
+
+    print("Evaluation Accuracy:", accuracy)
+    print("Evaluation Confusion Matrix:")
+    print(confusion_mtx)
 
 def analyze_audio(input_audio_path):
     model_filename = "svm_model.pkl"
@@ -145,23 +161,41 @@ def analyze_audio(input_audio_path):
         print("Error: Unable to process the input audio.")
 
 def main():
-    genuine_dir = "real_audio"
-    deepfake_dir = "deepfake_audio"
+    # Combine training and development datasets
+    train_genuine_dir = "dataset/train/real"
+    train_deepfake_dir = "dataset/train/fake"
+    dev_genuine_dir = "dataset/dev/real"
+    dev_deepfake_dir = "dataset/dev/fake"
+    eval_genuine_dir = "dataset/eval/real"
+    eval_deepfake_dir = "dataset/eval/fake"
 
-    X_genuine, y_genuine = create_dataset(genuine_dir, label=0)
-    X_deepfake, y_deepfake = create_dataset(deepfake_dir, label=1)
+    kambing_genuine_dir = "dataset_kambing/Real/Real"
+    kambing_deepfake_dir = "dataset_kambing/Fake/Fake"
 
-    # Check if each class has at least two samples
-    if len(X_genuine) < 2 or len(X_deepfake) < 2:
-        print("Each class should have at least two samples for stratified splitting.")
-        print("Combining both classes into one for training.")
-        X = np.vstack((X_genuine, X_deepfake))
-        y = np.hstack((y_genuine, y_deepfake))
-    else:
-        X = np.vstack((X_genuine, X_deepfake))
-        y = np.hstack((y_genuine, y_deepfake))
+    print("Creating training dataset...")
+    X_train_genuine, y_train_genuine = create_dataset(train_genuine_dir, label=0)
+    X_train_deepfake, y_train_deepfake = create_dataset(train_deepfake_dir, label=1)
+    X_dev_genuine, y_dev_genuine = create_dataset(dev_genuine_dir, label=0)
+    X_dev_deepfake, y_dev_deepfake = create_dataset(dev_deepfake_dir, label=1)
+    X_kambing_genuine, y_kambing_genuine = create_dataset(kambing_genuine_dir, label=0)
+    X_kambing_deepfake, y_kambing_deepfake = create_dataset(kambing_deepfake_dir, label=1)
 
-    train_model(X, y)
+
+    X_train = np.vstack((X_train_genuine, X_train_deepfake, X_dev_genuine, X_dev_deepfake, X_kambing_genuine, X_kambing_deepfake))
+    y_train = np.hstack((y_train_genuine, y_train_deepfake, y_dev_genuine, y_dev_deepfake, y_kambing_genuine, y_kambing_deepfake))
+
+    print("\nTraining model...")
+    train_model(X_train, y_train)
+
+    print("\nCreating evaluation dataset...")
+    X_eval_genuine, y_eval_genuine = create_dataset(eval_genuine_dir, label=0)
+    X_eval_deepfake, y_eval_deepfake = create_dataset(eval_deepfake_dir, label=1)
+
+    X_eval = np.vstack((X_eval_genuine, X_eval_deepfake))
+    y_eval = np.hstack((y_eval_genuine, y_eval_deepfake))
+
+    print("\nEvaluating model on evaluation set...")
+    evaluate_model(X_eval, y_eval)
 
 if __name__ == "__main__":
     main()
