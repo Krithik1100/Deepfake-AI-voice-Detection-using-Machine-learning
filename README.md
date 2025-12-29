@@ -11,10 +11,6 @@ Abstract: Deepfake content is created or altered synthetically using artificial 
 keywords: {Deepfakes;Deep learning;Speech synthesis;Training data;Feature extraction;Machine learning algorithms;Data models;Acoustics;Deepfakes;deepfake audio;synthetic audio;machine learning;acoustic data},
 URL: https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9996362&isnumber=9668973
 
-
-## Contributors to this project code
-- Sreevarshan
-
   
 
 ## Table of Contents
